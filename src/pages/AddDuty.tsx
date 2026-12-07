@@ -35,14 +35,21 @@ interface Holiday {
   label: string;
 }
 
-export default function AddDuty() {
+interface AddDutyProps {
+  initialDate?: Date;
+  onSaved?: () => void;
+  onCancel?: () => void;
+}
+
+export default function AddDuty({ initialDate, onSaved, onCancel }: AddDutyProps = {}) {
+  const embedded = initialDate !== undefined;
   const navigate = useNavigate();
   const { isAdmin, user } = useAuthContext();
   const [loading, setLoading] = useState(false);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   
-  const [dutyDate, setDutyDate] = useState<Date | undefined>();
+  const [dutyDate, setDutyDate] = useState<Date | undefined>(initialDate);
   const [dutyType, setDutyType] = useState('Day');
   const [selectedMember, setSelectedMember] = useState<string>('');
   const [notes, setNotes] = useState('');
@@ -320,7 +327,8 @@ setRecommendedMemberIds(sorted.slice(0, needed));
   if (error) throw error;
 
       toast.success('Permanence ajoutée avec succès');
-      navigate('/planning');
+      if (onSaved) onSaved();
+      else navigate('/planning');
       return;
     }
 
@@ -428,19 +436,20 @@ for (const d of dates) {
         animate={shakeTrigger ? shakeAnimation : undefined}
         onAnimationComplete={() => setShakeTrigger(false)}
       >
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2.5">
+      <Card className={embedded ? "border-0 bg-none shadow-none" : undefined}>
+        <CardHeader className={embedded ? "px-0 pt-0 pb-3 sm:px-0 sm:pt-0 sm:pb-3" : undefined}>
+          <CardTitle className={cn("flex items-center gap-2.5", embedded && "text-base sm:text-base")}>
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent">
               <CalendarIcon className="h-4.5 w-4.5" />
             </span>
             {fr.duty.add}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className={embedded ? "px-0 pb-0 sm:px-0 sm:pb-0" : undefined}>
           <StaggerContainer className="space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className={embedded ? "space-y-4" : "space-y-6"}>
             {/* Mode */}
+{!embedded && (
 <StaggerItem>
 <div className="space-y-2">
   <Label>Mode d’ajout *</Label>
@@ -456,6 +465,7 @@ for (const d of dates) {
   </Select>
 </div>
 </StaggerItem>
+)}
 
 {/* Week/Month options */}
 {mode !== 'day' && (
@@ -555,7 +565,8 @@ for (const d of dates) {
   </StaggerItem>
 )}
 
-            {/* Date Picker */}
+            {/* Date Picker — the calendar drawer already displays its fixed date. */}
+            {!embedded && (
             <StaggerItem>
             <div className="space-y-2">
               <Label>{fr.duty.date} *</Label>
@@ -585,6 +596,7 @@ for (const d of dates) {
               </Popover>
             </div>
             </StaggerItem>
+            )}
 
             {/* Holiday Warning */}
             <AnimatedPresencePanel show={!!holidayWarning}>
@@ -676,7 +688,7 @@ for (const d of dates) {
 
             {/* Submit */}
             <StaggerItem>
-            <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+            <div className={cn("flex flex-col gap-3 pt-4", !embedded && "sm:flex-row")}>
               <Button
                 type="submit"
                 disabled={loading || duplicateError || (holidayWarning && !isAdmin && !holidayOverride)}
@@ -688,8 +700,9 @@ for (const d of dates) {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => navigate('/planning')}
-                className="w-full sm:w-auto"
+                onClick={() => onCancel ? onCancel() : navigate('/planning')}
+                disabled={embedded && loading}
+                className={cn('w-full', !embedded && 'sm:w-auto')}
               >
                 {fr.common.cancel}
               </Button>
