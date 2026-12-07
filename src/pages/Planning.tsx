@@ -24,6 +24,7 @@ import {
 import { fr as frLocale } from 'date-fns/locale';
 import { toast } from 'sonner';
 import AutoPlanDialog from '@/components/planning/AutoPlanDialog';
+import AddDuty from '@/pages/AddDuty';
 import * as m from 'motion/react-m';
 import { useReducedMotion } from 'motion/react';
 import { AnimatedSection, AnimatedList } from '@/components/motion';
@@ -58,6 +59,7 @@ export default function Planning() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [autoPlanOpen, setAutoPlanOpen] = useState(false);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -239,9 +241,15 @@ export default function Planning() {
               const holiday = getHolidayForDate(day);
               const isToday = isSameDay(day, new Date());
               const isWeekendDay = isWeekend(day);
+              const dayKey = format(day, 'yyyy-MM-dd');
 
               return (
-                <Sheet key={day.toISOString()}>
+                <Sheet
+                  key={day.toISOString()}
+                  onOpenChange={(open) => {
+                    if (!open) setEditingDate((current) => current === dayKey ? null : current);
+                  }}
+                >
                   <SheetTrigger asChild>
                     <m.button
                       variants={shouldReduceMotion ? undefined : staggerItem}
@@ -312,6 +320,31 @@ export default function Planning() {
                           </div>
                           <p className="text-sm mt-1">{holiday.label}</p>
                         </div>
+                      )}
+
+                      {isAdmin && (
+                        editingDate === dayKey ? (
+                          <div className="rounded-lg border border-border p-3">
+                            <AddDuty
+                              key={dayKey}
+                              initialDate={day}
+                              onSaved={() => {
+                                setEditingDate((current) => current === dayKey ? null : current);
+                                void fetchData();
+                              }}
+                              onCancel={() => setEditingDate(null)}
+                            />
+                          </div>
+                        ) : (
+                          <Button
+                            type="button"
+                            className="w-full min-h-11"
+                            onClick={() => setEditingDate(dayKey)}
+                          >
+                            <Plus className="mr-2 h-4 w-4" />
+                            Ajouter une permanence
+                          </Button>
+                        )
                       )}
 
                       <div className="space-y-3">
